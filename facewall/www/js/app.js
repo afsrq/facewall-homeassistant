@@ -1661,7 +1661,7 @@ class App {
     };
     search.addEventListener('input', render);
     renderChips();
-    await loadIcons();
+    await loadIcons(true);
     render();
     if (document.body.classList.contains('mouse')) setTimeout(() => search.focus(), 60);
   }

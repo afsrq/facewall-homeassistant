@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.65.0
+- **Much lighter icon loading.** Every screen used to download and unpack the whole Home Assistant icon library (2.7 MB) and Font Awesome (1.5 MB) at start, plus up to 7 MB more for any other icon set a tile used. Now a screen asks Facewall for just the icons it shows, in one small request, and remembers them, so later starts need no icon download at all. Whole libraries load only when you open the icon picker.
+
 ## 1.64.0
 - **Automatic restore points.** Before your setup changes, Facewall keeps the previous one: at most one an hour, all of them for a day, then one a day for 30 days. Settings → System → **Restore points** lists them with the date, pages, tiles and faces, and a **Restore** button. Restoring keeps the current setup as a restore point too, so it can be undone. **Save one now** makes one by hand.
 - Restore points are stored with the app's data, so Home Assistant's own backups include them. The existing **Download** backup file is unchanged and is still the way to keep a copy off the box (it also includes uploaded icons).

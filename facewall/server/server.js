@@ -12,7 +12,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '1.64.0';
+const VERSION = '1.65.0';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.resolve(__dirname, '..', 'www');
 const PORT = Number(process.env.PORT || 8099);
@@ -151,6 +151,43 @@ async function writeJSON(file, data) {
 }
 
 let store = readJSON(SETTINGS_FILE, { rev: 0, settings: null });
+
+// ---------------------------------------------------------------- bundled icons, one at a time
+const iconSets = new Map();
+let iconEvict = null;
+function iconSet(file) {
+  if (!iconSets.has(file)) iconSets.set(file, readJSON(path.join(WWW, 'icons', file + '.json'), null));
+  clearTimeout(iconEvict); iconEvict = setTimeout(() => iconSets.clear(), 120000); // don't hold ~50 MB of icons in memory
+  return iconSets.get(file);
+}
+/** { k: kind, vb: viewBox, body } for "mdi:lamp", "fas:couch", "ph:lamp-duotone"…, or null if there's no such icon. */
+function pickIcon(name) {
+  const m = /^([a-z][a-z0-9-]*):([a-z0-9-]+)$/.exec(name);
+  if (!m) return null;
+  const [, prefix, id] = m;
+  if (prefix === 'mdi') { const d = iconSet('mdi')?.[id]; return d ? { k: 'mdi', vb: '0 0 24 24', body: `<path fill="currentColor" d="${d}"/>` } : null; }
+  if (['fas', 'far', 'fab'].includes(prefix)) {
+    const fa = iconSet('fa');
+    const real = fa?.icons?.[prefix]?.[id] ? id : fa?.aliases?.[prefix]?.[id];
+    const ic = real && fa.icons[prefix][real];
+    if (!ic) return null;
+    const [w, hh, d] = ic;
+    return { k: 'fa', vb: `0 0 ${w} ${hh}`, body: Array.isArray(d) ? `<path opacity=".4" d="${d[0]}"/><path d="${d[1]}"/>` : `<path d="${d}"/>` };
+  }
+  if (['ph', 'tabler', 'material-symbols'].includes(prefix)) {
+    const set = iconSet(prefix);
+    if (!set) return null;
+    let e = set.icons[id];
+    if (e === undefined) { const real = set.aliases?.[id]; if (real) e = set.icons[real]; }
+    if (e === undefined) return null;
+    let w = set.w, hh = set.h, body;
+    if (typeof e === 'string') body = e.startsWith('<') ? e : set.t1.replace('{}', e);
+    else if (typeof e[0] === 'number') { [w, hh, body] = e; }
+    else body = set.g[0] + e.map((d, i) => `<path d="${d}"${i === 0 ? set.g[2] : ''}/>`).join('') + set.g[1];
+    return { k: 'set', vb: `0 0 ${w} ${hh}`, body };
+  }
+  return null;
+}
 
 // ---------------------------------------------------------------- restore points
 // Before settings change, the previous setup is kept as a restore point: at most one an hour, every one from the
@@ -827,6 +864,14 @@ async function handleApi(req, res, route) {
     if (!ha.connected) return json(res, 503, { error: 'not connected' });
     if (new URL(req.url, 'http://x').searchParams.get('fresh')) registryCache = null;
     return json(res, 200, await registry());
+  }
+  // Just the icons a screen shows, so tablets don't download whole icon libraries (several MB each).
+  if (route === 'icons/pick' && req.method === 'POST') {
+    const { names } = await readBody(req);
+    if (!Array.isArray(names) || names.length > 400) return json(res, 400, { error: 'bad names' });
+    const icons = {};
+    for (const n of names) if (typeof n === 'string' && n.length < 120) icons[n] = pickIcon(n);
+    return json(res, 200, { icons });
   }
   if (route === 'icons/custom' && req.method === 'GET') return json(res, 200, { icons: await customIcons() });
   if (route === 'icons/custom' && req.method === 'POST') {

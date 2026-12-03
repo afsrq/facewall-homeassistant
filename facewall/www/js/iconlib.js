@@ -3,7 +3,7 @@
 // saved from the online Iconify search).
 // Names: "mdi:lamp", "fas:couch", "ph:lamp-duotone", "tabler:lamp", "material-symbols:light-rounded",
 // "fapro:lightbulb-on" / "custom:fluent-lamp-24-regular" (your own).
-import { loadMdi, mdiSvg, mdiNames, mdiHas, SUGGESTED } from './mdi.js';
+import { loadMdi, mdiSvg, mdiNames, mdiHas, mdiReady, SUGGESTED } from './mdi.js';
 
 let fa = null, faLoading = null, faAliasOf = {};
 let custom = {}, customLoaded = false, customLoading = null, serverIcons = true;
@@ -103,8 +103,48 @@ export async function deleteIcon(name) {
   await loadCustom(true); changed();
 }
 
-/** Load every library (in the background at start). */
-export function loadIcons() { return Promise.all([loadMdi(), loadFa(), loadCustom()]).then(changed); }
+/** At start: just your own icons; the rest arrive one at a time as tiles need them. With all = true (the icon picker): every library. */
+export function loadIcons(all) { return (all ? Promise.all([loadMdi(), loadFa(), loadCustom()]) : loadCustom()).then(changed); }
+
+// ---- only the icons on screen
+// A tablet shouldn't download and unpack a 3–7 MB icon library to draw a dozen icons. Icons a screen needs are asked
+// for by name (in one batch), kept for next time, and whole libraries load only for the icon picker — or when
+// there's no Facewall server to ask (the demo).
+const PICK_KEY = 'facewall-icons-1';
+let picked = {};
+try { picked = JSON.parse(localStorage.getItem(PICK_KEY) || '{}') || {}; } catch { picked = {}; }
+const wanted = new Set(), asked = new Set();
+let wantTimer = null, noServer = false;
+const savePicked = () => { try { const keys = Object.keys(picked); if (keys.length > 600) for (const k of keys.slice(0, keys.length - 600)) delete picked[k]; localStorage.setItem(PICK_KEY, JSON.stringify(picked)); } catch { /* storage full or off */ } };
+function loadWhole(prefix) { return prefix === 'mdi' ? loadMdi() : ['fas', 'far', 'fab'].includes(prefix) ? loadFa() : loadSet(prefix); }
+function want(key, prefix) {
+  if (noServer) { if (!asked.has('lib:' + prefix)) { asked.add('lib:' + prefix); loadWhole(prefix).then(changed); } return; }
+  if (asked.has(key)) return;
+  asked.add(key); wanted.add(key);
+  clearTimeout(wantTimer);
+  wantTimer = setTimeout(async () => {
+    const names = [...wanted]; wanted.clear();
+    try {
+      const r = await fetch('api/icons/pick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ names }) });
+      if (!r.ok) throw new Error('no icon server');
+      const { icons } = await r.json();
+      for (const n of names) picked[n] = icons[n] || 0; // 0 = no such icon; don't ask again
+      savePicked(); changed();
+    } catch {
+      // No server to ask (the demo, or an older one): fall back to whole libraries.
+      noServer = true;
+      for (const n of names) asked.delete(n);
+      await Promise.all([...new Set(names.map((n) => n.split(':')[0]))].map((p) => { asked.add('lib:' + p); return loadWhole(p); }));
+      changed();
+    }
+  }, 40);
+}
+function pickedSvg(key, prefix, cls) {
+  const p = picked[key];
+  if (p === undefined) { want(key, prefix); return null; }
+  if (!p) return null;
+  return `<svg class="ic ${p.k === 'mdi' ? 'mdi' : p.k === 'fa' ? 'fa' : 'set'} ${cls}" viewBox="${p.vb}"${p.k === 'fa' ? ' fill="currentColor"' : ''} aria-hidden="true">${p.body}</svg>`;
+}
 
 // ---- rendering
 const split = (name) => {
@@ -114,17 +154,18 @@ const split = (name) => {
 /** SVG markup for an icon name, or null if unknown or its library hasn't loaded yet. */
 export function iconSvg(name, cls = '') {
   const [prefix, id] = split(name);
-  if (prefix === 'mdi') return mdiSvg(id, cls);
+  if (prefix === 'mdi') return mdiReady() ? mdiSvg(id, cls) : (/^[a-z0-9-]+$/.test(id) ? pickedSvg('mdi:' + id, 'mdi', cls) : null);
   if (prefix === 'fapro' || prefix === 'custom') {
     const c = custom[id];
     return c ? `<svg class="ic custom ${cls}" viewBox="${c.vb}" fill="currentColor" aria-hidden="true">${c.body}</svg>` : null;
   }
   if (SETS[prefix]) {
     const set = setData[prefix];
-    if (!set) { loadSet(prefix); return null; }
+    if (!set) return /^[a-z0-9-]+$/.test(id) ? pickedSvg(`${prefix}:${id}`, prefix, cls) : null;
     const ic = setBody(set, id);
     return ic ? `<svg class="ic set ${cls}" viewBox="0 0 ${ic.w} ${ic.h}" aria-hidden="true">${ic.body}</svg>` : null;
   }
+  if (['fas', 'far', 'fab'].includes(prefix) && !fa) return /^[a-z0-9-]+$/.test(id) ? pickedSvg(`${prefix}:${id}`, prefix, cls) : null;
   if (['fas', 'far', 'fab'].includes(prefix) && fa) {
     const real = fa.icons[prefix]?.[id] ? id : fa.aliases[prefix]?.[id];
     const ic = real && fa.icons[prefix][real];
