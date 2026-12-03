@@ -57,6 +57,7 @@ export class Store extends EventTarget {
 
   // ---- internal (used by adapters)
   _setSnapshot({ states, areas, timers, status, forecasts }) {
+    this._guess?.forEach((g) => clearTimeout(g.timer)); this._guess?.clear();
     this.states = new Map(states.map((s) => [s.entity_id, s]));
     this.areas = areas || {};
     this.timers = timers || {};
@@ -66,8 +67,36 @@ export class Store extends EventTarget {
     this.dispatchEvent(new Event('status'));
   }
   _setState(id, s) {
+    // While a tap's guess is showing, a report that still has the old state is held back (the new one is on its way).
+    const g = this._guess?.get(id);
+    if (g) {
+      if (s && s.state !== g.want) { g.real = s; return; }
+      clearTimeout(g.timer); this._guess.delete(id);
+    }
     if (s) this.states.set(id, s); else this.states.delete(id);
     this.dispatchEvent(new CustomEvent('state', { detail: id }));
+  }
+  /** Show a tap's result straight away, before Home Assistant confirms it. If no confirmation comes, go back to what it really is. */
+  _predict(domain, service, data, target) {
+    if (this.mode === 'demo' || !['turn_on', 'turn_off', 'toggle'].includes(service)) return;
+    const ids = [].concat(target?.entity_id ?? data?.entity_id ?? []).filter((x) => typeof x === 'string');
+    for (const id of ids) {
+      const d = id.split('.')[0];
+      if (!['light', 'switch', 'fan', 'input_boolean', 'humidifier', 'siren'].includes(d) || (domain !== d && domain !== 'homeassistant')) continue;
+      const cur = this._guess?.get(id)?.real || this.states.get(id);
+      const shown = this.states.get(id);
+      if (!cur || !shown || !['on', 'off'].includes(shown.state)) continue;
+      const want = service === 'toggle' ? (shown.state === 'on' ? 'off' : 'on') : service === 'turn_on' ? 'on' : 'off';
+      if (want === shown.state) continue;
+      const attrs = { ...shown.attributes };
+      if (want === 'on' && d === 'light' && data?.brightness_pct != null) attrs.brightness = Math.round(data.brightness_pct * 2.55);
+      this._guess ||= new Map();
+      clearTimeout(this._guess.get(id)?.timer);
+      const g = { want, real: cur, timer: setTimeout(() => { if (this._guess.get(id) !== g) return; this._guess.delete(id); this.states.set(id, g.real); this.dispatchEvent(new CustomEvent('state', { detail: id })); }, 6000) };
+      this._guess.set(id, g);
+      this.states.set(id, { ...shown, state: want, attributes: attrs });
+      this.dispatchEvent(new CustomEvent('state', { detail: id }));
+    }
   }
   _setForecast(id, f) {
     this.forecasts = { ...this.forecasts, [id]: f };
@@ -81,7 +110,7 @@ export class Store extends EventTarget {
   }
 
   // ---- actions
-  call(domain, service, data = {}, target) { return this.adapter.call(domain, service, data, target); }
+  call(domain, service, data = {}, target) { try { this._predict(domain, service, data, target); } catch { /* guessing is optional */ } return this.adapter.call(domain, service, data, target); }
   /** Call a service that answers (e.g. Music Assistant search). Resolves to the response, or throws. */
   ask(domain, service, data = {}, target) { return this.adapter.ask ? this.adapter.ask(domain, service, data, target) : Promise.reject(new Error('not supported')); }
   /** Browse a media player's library (Home Assistant's media browser). */

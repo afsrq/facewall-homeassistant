@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.66.0
+- **Taps show at once.** Turning a light, switch, fan or helper on or off now changes the tile the moment you tap, instead of waiting for Home Assistant to answer. If Home Assistant doesn't confirm within 6 seconds, the tile goes back to what it really is.
+- **Instant tile changes.** Settings → This iPad → **Tile changes: Smooth / Instant**. Instant switches a tile's colour with no fade. Lightweight mode uses Instant already.
+
 ## 1.65.0
 - **Much lighter icon loading.** Every screen used to download and unpack the whole Home Assistant icon library (2.7 MB) and Font Awesome (1.5 MB) at start, plus up to 7 MB more for any other icon set a tile used. Now a screen asks Facewall for just the icons it shows, in one small request, and remembers them, so later starts need no icon download at all. Whole libraries load only when you open the icon picker.
 

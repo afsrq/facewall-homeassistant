@@ -160,6 +160,7 @@ class App {
   isLite() { const p = this.screen.perf; return p === 'lite' || (p !== 'full' && this.weakDevice()); }
   applyLite() {
     const on = this.isLite();
+    document.body.classList.toggle('instant', on || !!this.screen.instant);
     if (document.body.classList.contains('lite') === on && this._liteSet) return;
     this._liteSet = true;
     document.body.classList.toggle('lite', on);
@@ -905,6 +906,8 @@ class App {
           inHaPanel ? 'Full screen inside Home Assistant on this iPad' : 'For when Facewall is opened inside Home Assistant (its sidebar or the app)'),
         row('Performance', segmented([{ v: null, label: 'Auto' }, { v: 'full', label: 'Full effects' }, { v: 'lite', label: 'Lightweight' }], sc.perf ?? null, (v) => { this.updateScreen((x) => { if (v) x.perf = v; else delete x.perf; }); this.applyLite(); this.rooms.forEach((r) => r.render()); render(); }),
           `Lightweight turns off blur, glass bending, moving backgrounds, glows and sweeping second hands, for slower tablets. ${sc.perf ? '' : 'Auto has chosen ' + (this.isLite() ? 'Lightweight' : 'Full effects') + ' for this screen'}`),
+        row('Tile changes', segmented([{ v: null, label: 'Smooth' }, { v: true, label: 'Instant' }], sc.instant ? true : null, (v) => { this.updateScreen((x) => { if (v) x.instant = true; else delete x.instant; }); this.applyLite(); render(); }),
+          this.isLite() ? 'Lightweight mode already makes changes instant' : 'Smooth fades a tile between off and on. Instant switches the colour the moment you tap'),
         row('Full screen', canFullscreen()
           ? toggle(!!sc.fullscreen, (v) => {
             this.updateScreen((x) => { if (v) x.fullscreen = true; else delete x.fullscreen; });

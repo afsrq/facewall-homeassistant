@@ -1479,3 +1479,7 @@ body.lite .home-fx, body.lite .np-glow { display: none !important; }
 /* Glass without blur: a touch more fill so text stays readable. */
 body.lite[data-look="glass"]:not(.tile-alpha) { --t-card: color-mix(in srgb, var(--t-bg) 55%, transparent); }
 
+/* ---- Instant tile changes (body.instant): no fade between off and on. */
+body.instant .home-grid .card, body.instant .home-grid .card *, body.instant .home-grid .card::before, body.instant .home-grid .card::after,
+body.instant .home-rail *, body.instant .g-lens::after { transition: none !important; }
+
