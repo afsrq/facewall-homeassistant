@@ -322,11 +322,21 @@ const hexRgb = (c) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 
  *  CSS does the rest, keyed on each card's state class. */
 export const GRADIENT_ANGLE = 160;
 export function tileBackground(c, c2) { return c2 ? `linear-gradient(${GRADIENT_ANGLE}deg, ${c}, ${c2})` : c; }
-export function applyTileColors(el, item) {
+/** Does the colour set for every tile (Settings → Theming → Colours) apply to this tile? Its own colour always wins. */
+function allTilesColor(item, key, all) {
+  if (!all || !HEX.test(all[key] || '')) return null;
+  const k = kindFor(item);
+  if (!colorSlots(item).some((sl) => sl.key === key)) return null;
+  if (key === 'onColor' && (k === 'climate' || (k === 'light' && !all.onLights))) return null; // lights show their own colour unless asked
+  if (key === 'offColor' && k === 'weather') return null;
+  return all;
+}
+export function applyTileColors(el, item, all) {
   for (const [key, cls] of [['onColor', 'tc-on'], ['offColor', 'tc-off']]) {
-    const c = item[key];
+    const src = HEX.test(item[key] || '') ? item : allTilesColor(item, key, all);
+    const c = src?.[key];
     if (!c || !HEX.test(c)) continue;
-    const c2 = HEX.test(item[key + '2'] || '') ? item[key + '2'] : null;
+    const c2 = HEX.test(src[key + '2'] || '') ? src[key + '2'] : null;
     const a = hexRgb(c), b = c2 ? hexRgb(c2) : a;
     const avg = a.map((v, i) => Math.round((v + b[i]) / 2));
     el.classList.add(cls);
@@ -537,7 +547,7 @@ export class HomePage {
       card.el.classList.add('icon-' + (movable ? item.iconPos || lkAll.iconPos || 'tl' : 'tl'), 'name-' + (movable ? item.namePos || lkAll.namePos || 'bottom' : 'bottom'));
       if (item.iconScale && item.iconScale !== 1) card.el.style.setProperty('--icon-scale', String(item.iconScale));
       if (item.depth != null) card.el.style.setProperty('--depth', String(Math.max(0, Math.min(200, item.depth)) / 100));
-      applyTileColors(card.el, item);
+      applyTileColors(card.el, item, this.app.settings?.general?.look);
       if (this.editing) this.attachEditor(card.el, item, index);
       this.dress(card, item);
       this.cards.push(card); this.grid.append(card.el); card.update();
@@ -1133,7 +1143,9 @@ export class HomePage {
         const c = lightRGB(s), rgb = c.join(',');
         const bri = s.attributes.brightness != null ? s.attributes.brightness / 255 : 1;
         el.style.setProperty('--lc', rgb);
-        el.style.setProperty('--la', String(0.55 + 0.45 * bri));
+        // How strongly a lit tile takes the light's colour: dim lights are paler, but never so pale they look off.
+        const lo = { soft: 0.45, strong: 0.94 }[this.app.settings?.general?.look?.lightStrength] ?? 0.74;
+        el.style.setProperty('--la', String(lo + (1 - lo) * bri));
         el.classList.toggle('dark-text', lum(c) > 0.62);
         // White-ish bulbs: on light themes these get the theme's "on" colour so they don't look off.
         el.classList.toggle('pale', (Math.max(...c) - Math.min(...c)) / Math.max(1, Math.max(...c)) < 0.3);

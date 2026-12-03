@@ -219,7 +219,7 @@ body.has-wall .home-wall { display: block; }
 .tile-hint { font-size: 13px; font-weight: 700; margin-top: 4px; min-height: 1em; }
 .light.on {
   background:
-    radial-gradient(90% 70% at 70% 55%, rgba(255,255,255,0.28), transparent 60%),
+    radial-gradient(90% 70% at 70% 55%, rgba(255,255,255,var(--lhi, 0.18)), transparent 60%),
     radial-gradient(130% 110% at 20% 0%, rgba(var(--lc), calc(var(--la) * var(--tile-alpha, 1))) 0%, rgba(var(--lc), calc(var(--la) * 0.82 * var(--tile-alpha, 1))) 55%, rgba(var(--lc), calc(var(--la) * 0.6 * var(--tile-alpha, 1))) 100%);
   box-shadow: 0 10px 40px rgba(var(--lc), 0.25);
 }
@@ -1074,7 +1074,7 @@ body[data-look="material"] .tile-ic { display: inline-grid; place-items: center;
 body[data-look="material"] .card.icon-center .tile-ic { padding: 0.25em; }
 body[data-look="material"] :is(.toggle.on, .cover.on):not(.tc-on) { background: var(--m-tonal); color: var(--t-text); }
 body[data-look="material"] :is(.toggle.on, .cover.on, .climate.on):not(.tc-on) .tile-ic { background: var(--t-accent); color: #fff; }
-body[data-look="material"] .light.on:not(.tc-on) { background: color-mix(in srgb, rgb(var(--lc)) calc(30% * var(--tile-alpha, 1) + 6%), var(--t-card-base)); box-shadow: none; color: var(--t-text); }
+body[data-look="material"] .light.on:not(.tc-on) { background: color-mix(in srgb, rgb(var(--lc)) min(100%, calc(34% * var(--lv, 1) * var(--tile-alpha, 1) + 6%)), var(--t-card-base)); box-shadow: none; color: var(--t-text); }
 body[data-look="material"] .light.on:not(.tc-on) .tile-ic { background: rgb(var(--lc)); color: #1c1b1f; filter: none; }
 body[data-look="material"] .card:not(.climate):not(.weather) :is(.round-btn, .chip) { background: color-mix(in srgb, var(--t-accent) 14%, transparent); }
 body[data-look="material"] .home-rail { border-radius: 30px; box-shadow: none; border: 0; background: var(--m-surface); }
@@ -1162,7 +1162,7 @@ body[data-look="glass"] :is(.toggle.on, .cover.on):not(.tc-on) .tile-ic { color:
 /* Lights on: tinted glass in the light's colour, glowing from inside, still showing the background through it. */
 body[data-look="glass"] .light.on:not(.tc-on) {
   background-color: transparent;
-  background-image: var(--g-sheen-img), linear-gradient(160deg, rgba(var(--lc), calc(0.46 * var(--tile-alpha, 1))), rgba(var(--lc), calc(0.16 * var(--tile-alpha, 1))));
+  background-image: var(--g-sheen-img), linear-gradient(160deg, rgba(var(--lc), calc(min(1, 0.66 * var(--lv, 1)) * var(--tile-alpha, 1))), rgba(var(--lc), calc(min(1, 0.4 * var(--lv, 1)) * var(--tile-alpha, 1))));
   box-shadow: inset 0 1px 1px var(--g-inner), inset 0 0 34px rgba(var(--lc), 0.32), var(--g-shadow), 0 0 28px -6px rgba(var(--lc), 0.45);
   color: #fff;
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.67.0
+- **One on colour (and off colour) for every tile.** Settings → Theming → Colours → **On colour for all tiles** and **Off colour for all tiles**, each a single colour or a two-colour blend. No need to set each tile. A tile that has its own colour keeps it.
+  - Lights keep showing the colour of the light itself unless you turn on **Lights use it too**. Climate tiles keep their mode colours, and weather keeps its sky.
+- **Lights that are on look on.** Lit tiles take their light's colour more strongly than before, most of all in the Glass style, and dim lights no longer fade to almost nothing. **Light colour strength** (Soft / Normal / Strong) sets how bold it is; Soft is close to the old look.
+
 ## 1.66.0
 - **Taps show at once.** Turning a light, switch, fan or helper on or off now changes the tile the moment you tap, instead of waiting for Home Assistant to answer. If Home Assistant doesn't confirm within 6 seconds, the tile goes back to what it really is.
 - **Instant tile changes.** Settings → This iPad → **Tile changes: Smooth / Instant**. Instant switches a tile's colour with no fade. Lightweight mode uses Instant already.

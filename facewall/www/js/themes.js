@@ -184,6 +184,9 @@ export function applyLook(look = {}) {
   b.classList.toggle('tile-r', look.radius != null);
   // Wallpaper, coloured from the theme that's on now.
   const wp = WALLPAPERS.some((x) => x.id === look.wallpaper) ? look.wallpaper : null;
+  // How strongly lit tiles take their light's colour.
+  st.setProperty('--lv', String({ soft: 0.7, strong: 1.5 }[look.lightStrength] ?? 1));
+  st.setProperty('--lhi', String({ soft: 0.28, strong: 0.08 }[look.lightStrength] ?? 0.18));
   b.classList.toggle('no-refract', look.refract === false);
   b.classList.toggle('no-pattern', look.pattern === false);
   b.classList.toggle('has-wall', !!wp);
