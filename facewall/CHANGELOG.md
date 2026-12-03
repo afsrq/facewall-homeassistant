@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.64.0
+- **Automatic restore points.** Before your setup changes, Facewall keeps the previous one: at most one an hour, all of them for a day, then one a day for 30 days. Settings → System → **Restore points** lists them with the date, pages, tiles and faces, and a **Restore** button. Restoring keeps the current setup as a restore point too, so it can be undone. **Save one now** makes one by hand.
+- Restore points are stored with the app's data, so Home Assistant's own backups include them. The existing **Download** backup file is unchanged and is still the way to keep a copy off the box (it also includes uploaded icons).
+
 ## 1.63.0
 - **Lightweight mode for slower tablets.** Settings → This iPad → **Performance**: Auto, Full effects or Lightweight, set per screen.
   - Lightweight turns off the things that cost the most to draw: blur behind tiles and menus, the Glass edge bending, the blurred background, moving weather backgrounds, the now-playing glow and icon glows. Clock faces redraw once a second instead of every frame, so second hands tick instead of sweeping.

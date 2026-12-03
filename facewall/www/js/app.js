@@ -1077,6 +1077,29 @@ class App {
         row('Save a backup', h('button.pill.sm', { html: icon('download') + '<span>Download</span>', onclick: () => this.downloadBackup() }), 'Every page, tile, theme, header, screen and doorbell setting, plus your uploaded icons, in one file'),
         row('Restore a backup', h('button.pill.sm', { html: icon('upload') + '<span>Choose file…</span>', onclick: () => restoreIn.click() }), 'Replaces the current setup on every screen'),
         restoreIn);
+      // Restore points: kept automatically on the Home Assistant box before changes.
+      const pointsList = h('div.points', {}, h('div.about.small', { text: this.store.mode === 'demo' ? 'Restore points are kept by the Facewall app in Home Assistant; the demo has none.' : 'Loading…' }));
+      const loadPoints = async () => {
+        if (this.store.mode === 'demo') return;
+        try {
+          const { points } = await (await fetch('api/backups')).json();
+          const when = (iso) => { const d = new Date(iso), today = new Date().toDateString() === d.toDateString(); return (today ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })) + ' at ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+          pointsList.replaceChildren(...(points.length ? points.slice(0, 40).map((p) => h('div.ent-row', {},
+            h('span.ent-ic', { html: icon('clock') }),
+            h('div.ent-text', {}, h('div.ent-name', { text: when(p.at) }), h('div.ent-sub', { text: `${p.pages} page${p.pages === 1 ? '' : 's'} · ${p.tiles} tiles · ${p.faces} faces${p.why === 'undo' ? ' · from just before a restore' : p.why === 'saved' ? ' · saved by you' : ''}` })),
+            h('button.pill.sm', { text: 'Restore', onclick: async () => {
+              if (!confirm(`Go back to the setup from ${when(p.at)}? Every screen changes. The current setup is kept as a restore point, so you can undo this.`)) return;
+              const r = await fetch('api/backups/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p.id }) });
+              if (!r.ok) return toast('Couldn’t restore: ' + ((await r.json().catch(() => ({}))).error || r.status), 'error');
+              toast(`Restored the setup from ${when(p.at)}`); setTimeout(() => { this.appliedTheme = null; this.syncTheme(); this.renderFace(); this.renderRooms(); render(); }, 600);
+            } }))) : [h('div.about.small', { text: 'None yet. The first one is made the next time you change something.' })]));
+        } catch (e) { pointsList.replaceChildren(h('div.about.small', { text: 'Couldn’t load restore points: ' + (e.message || e) })); }
+      };
+      loadPoints();
+      const pointsSec = section('Restore points',
+        h('div.about.small', { text: 'Facewall keeps your setup from before you change it: up to one an hour for a day, then one a day for 30 days. They cover pages, tiles, faces, themes and screens (not uploaded icons).' }),
+        this.store.mode === 'demo' ? null : row('Save one now', h('button.pill.sm', { html: icon('plus') + '<span>Save</span>', onclick: async () => { const r = await fetch('api/backups', { method: 'POST' }); toast(r.ok ? 'Restore point saved' : 'Couldn’t save one'); loadPoints(); } }), 'Before trying something you might want to undo'),
+        pointsList);
       // ---------------- Photo frame (this iPad)
       const pf = sc.photos || {};
       const updPf = (fn, re = true) => { this.updateScreen((x) => { x.photos ||= {}; fn(x.photos); }); if (re) render(); };
@@ -1170,7 +1193,7 @@ class App {
         { id: 'tiles', label: 'Tiles', ic: 'grid', secs: isMusic ? [tilePageSec] : [tilePageSec, tilesSec, extrasSec, layoutSec] },
         { id: 'ipad', label: 'This iPad', ic: 'tv', secs: [screenSec, photoSec, doorSec] },
         { id: 'extras', label: 'Countdowns', ic: 'calendar', secs: [cdSec] },
-        { id: 'system', label: 'System', ic: 'gear', secs: [aboutSec, backupSec] },
+        { id: 'system', label: 'System', ic: 'gear', secs: [aboutSec, backupSec, pointsSec] },
       ];
       if (!tab) {
         const want = opts.section && TABS.find((t) => t.secs.some((x) => x.querySelector('.set-title')?.textContent === opts.section));

@@ -12,7 +12,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '1.63.0';
+const VERSION = '1.64.0';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.resolve(__dirname, '..', 'www');
 const PORT = Number(process.env.PORT || 8099);
@@ -151,6 +151,40 @@ async function writeJSON(file, data) {
 }
 
 let store = readJSON(SETTINGS_FILE, { rev: 0, settings: null });
+
+// ---------------------------------------------------------------- restore points
+// Before settings change, the previous setup is kept as a restore point: at most one an hour, every one from the
+// last day, then one a day for 30 days. They live with the app's data, so Home Assistant's own backups include them.
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');
+const BACKUP_ID = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z(-[a-z]+)?$/;
+let lastPointAt = 0;
+const pointTime = (id) => Date.parse(id.slice(0, 20).replace(/T(\d{2})-(\d{2})-(\d{2})Z/, 'T$1:$2:$3Z'));
+async function listPoints() {
+  let names = [];
+  try { names = (await fsp.readdir(BACKUP_DIR)).filter((n) => n.endsWith('.json') && BACKUP_ID.test(n.slice(0, -5))); } catch { /* none yet */ }
+  return names.map((n) => n.slice(0, -5)).sort().reverse();
+}
+async function savePoint(why, force) {
+  if (!store.settings) return null;
+  if (!lastPointAt) { const all = await listPoints(); lastPointAt = all.length ? pointTime(all[0]) : 1; }
+  if (!force && Date.now() - lastPointAt < 3600000) return null;
+  await fsp.mkdir(BACKUP_DIR, { recursive: true });
+  const id = new Date().toISOString().slice(0, 19).replace(/:/g, '-') + 'Z' + (why ? '-' + why : '');
+  const st = store.settings;
+  await writeJSON(path.join(BACKUP_DIR, id + '.json'), { app: 'facewall', kind: 'restore-point', created: new Date().toISOString(),
+    summary: { pages: st.pages?.length || 0, tiles: (st.pages || []).reduce((n, p) => n + (p.entities?.length || 0) + (p.sections || []).reduce((m, x) => m + (x.entities?.length || 0), 0), 0), faces: st.faces?.length || 0 },
+    settings: st });
+  lastPointAt = Date.now();
+  // Thin out: everything from the last day, then the newest of each day, for 30 days.
+  const seenDay = new Set();
+  for (const p of await listPoints()) {
+    const t = pointTime(p), age = Date.now() - t, day = p.slice(0, 10);
+    const keep = age < 86400000 || (age < 30 * 86400000 && !seenDay.has(day));
+    if (age >= 86400000) seenDay.add(day);
+    if (!keep) await fsp.unlink(path.join(BACKUP_DIR, p + '.json')).catch(() => {});
+  }
+  return id;
+}
 let timers = readJSON(TIMERS_FILE, {}); // entity_id -> { end, minutes }
 
 // ---------------------------------------------------------------- SSE clients
@@ -709,11 +743,30 @@ async function handleApi(req, res, route) {
     return;
   }
 
+  if (route === 'backups' && req.method === 'GET') {
+    const out = [];
+    for (const id of await listPoints()) { const d = readJSON(path.join(BACKUP_DIR, id + '.json'), null); if (d?.settings) out.push({ id, at: d.created, why: id.slice(21) || null, ...d.summary }); }
+    return json(res, 200, { points: out });
+  }
+  if (route === 'backups' && req.method === 'POST') { const id = await savePoint('saved', true); return json(res, id ? 200 : 400, id ? { id } : { error: 'nothing to save yet' }); }
+  if (route === 'backups/restore' && req.method === 'POST') {
+    const { id } = await readBody(req);
+    if (!BACKUP_ID.test(id || '')) return json(res, 400, { error: 'bad restore point' });
+    const d = readJSON(path.join(BACKUP_DIR, id + '.json'), null);
+    if (!d?.settings || !Array.isArray(d.settings.pages)) return json(res, 404, { error: 'That restore point is missing' });
+    await savePoint('undo', true); // so the restore itself can be undone
+    store = { rev: store.rev + 1, settings: d.settings };
+    await writeJSON(SETTINGS_FILE, store);
+    broadcast('settings', { rev: store.rev, settings: store.settings, origin: null });
+    syncForecasts();
+    return json(res, 200, { rev: store.rev });
+  }
   if (route === 'settings') {
     if (req.method === 'GET') return json(res, 200, store);
     if (req.method === 'PUT') {
       const body = await readBody(req);
       if (!body.settings || typeof body.settings !== 'object') return json(res, 400, { error: 'settings missing' });
+      await savePoint().catch((e) => log('Restore point:', e.message));
       store = { rev: store.rev + 1, settings: body.settings };
       await writeJSON(SETTINGS_FILE, store);
       broadcast('settings', { rev: store.rev, settings: store.settings, origin: body.origin || null });
