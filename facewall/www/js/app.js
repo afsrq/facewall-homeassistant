@@ -795,6 +795,7 @@ class App {
             row('Time-of-day colours', toggle(!!s.general.tod?.on, (v) => { this.update((x) => { x.general.tod = { ...(x.general.tod || {}), on: v }; }); render(); }), 'A warm tint that follows the day: peach at sunrise, none by day, golden at sunset, amber at night. Easier on the eyes after dark.'),
             s.general.tod?.on ? row('How warm', segmented([{ v: 'subtle', label: 'Subtle' }, { v: null, label: 'Normal' }, { v: 'strong', label: 'Strong' }], s.general.tod?.strength ?? null, (v) => this.update((x) => { x.general.tod = { ...x.general.tod, strength: v }; }))) : null,
             s.general.tod?.on ? row('Tint', segmented([{ v: null, label: 'Everything' }, { v: 'pages', label: 'Pages only' }], s.general.tod?.scope ?? null, (v) => { this.update((x) => { x.general.tod = { ...x.general.tod, scope: v }; }); }), 'Pages only leaves the clock faces in their own colours') : null,
+            themeById(this.baseThemeId()).pattern && !lk.wallpaper ? row('Theme’s own pattern', toggle(lk.pattern !== false, (v) => setLook((L) => { L.pattern = v ? null : false; })), 'This theme comes with a repeating pattern behind the tiles. Choosing a wallpaper replaces it') : null,
             row('Wallpaper', segmented([{ v: null, label: 'None' }, ...WALLPAPERS.map((x) => ({ v: x.id, label: x.name }))], lk.wallpaper ?? null, (v) => setLook((L) => { L.wallpaper = v; })), 'Patterns or a whole-screen picture behind the tiles, in your theme’s colours. Liquid shapes and Ribbons suit the Glass style'),
             lk.wallpaper ? row('Pattern strength', segmented([{ v: 'faint', label: 'Faint' }, { v: null, label: 'Soft' }, { v: 'bold', label: 'Bold' }], lk.wallStrength ?? null, (v) => setLook((L) => { L.wallStrength = v; }))) : null,
             lk.wallpaper && !WALLPAPERS.find((x) => x.id === lk.wallpaper)?.full ? row('Pattern size', segmented([{ v: 'small', label: 'Small' }, { v: null, label: 'Medium' }, { v: 'big', label: 'Big' }], lk.wallSize ?? null, (v) => setLook((L) => { L.wallSize = v; }))) : null,
@@ -1121,7 +1122,7 @@ class App {
       // Tabs across the top, each bundling related sections.
       // Theming is long, so it's split into titled groups: style, colours, tiles, background, header.
       const lookGroups = (() => {
-        const GROUP = { 'Theme': 'Colours', 'Night theme on this iPad': 'Colours', 'Time-of-day colours': 'Colours', 'Tile transparency': 'Tiles', 'Blur behind tiles': 'Tiles', 'Tile depth': 'Tiles', 'Bend the background at tile edges': 'Tiles', 'Corners': 'Tiles', 'Wallpaper': 'Background', 'Weather in the background': 'Background', 'Seasonal touches': 'Background', 'Page header': 'Page header' };
+        const GROUP = { 'Theme': 'Colours', 'Night theme on this iPad': 'Colours', 'Time-of-day colours': 'Colours', 'Tile transparency': 'Tiles', 'Blur behind tiles': 'Tiles', 'Tile depth': 'Tiles', 'Bend the background at tile edges': 'Tiles', 'Corners': 'Tiles', 'Wallpaper': 'Background', 'Theme’s own pattern': 'Background', 'Weather in the background': 'Background', 'Seasonal touches': 'Background', 'Page header': 'Page header' };
         const order = ['Style', 'Colours', 'Tiles', 'Background', 'Page header'];
         const bins = Object.fromEntries(order.map((k) => [k, []]));
         let cur = 'Style';

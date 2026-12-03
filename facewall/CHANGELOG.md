@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.61.2
+- **A wallpaper now replaces the theme's own pattern.** Some themes (the Palm Springs ones, for example) come with a repeating pattern of rounded squares and circles. It used to stay underneath any wallpaper you chose, in every style except Glass. Choosing a wallpaper now removes it.
+- To remove the pattern without a wallpaper: Settings → Theming → Background → **Theme's own pattern** (shown for themes that have one).
+
 ## 1.61.1
 - **Settings no longer jump to the top** when you change something lower down. Same for a tile's Options, the page header and the sections editor.
 - **Picking a clock face only changes this iPad.** Before, it also changed every iPad that hadn't picked its own face. Use Customize → Show on → Every iPad to change them all.

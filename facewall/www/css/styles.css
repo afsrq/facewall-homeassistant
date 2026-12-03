@@ -113,6 +113,8 @@ input, select { font: inherit; -webkit-user-select: text; user-select: text; }
 
 /* ------------------------------------------------------------ home */
 .home-page { overflow: clip; background: var(--t-pattern, none) top left / auto repeat, var(--t-bg); color: var(--t-text); transition: background 0.4s, color 0.4s; }
+/* A chosen wallpaper replaces the theme's own repeating pattern; the pattern can also be switched off on its own. */
+body:is(.has-wall, .no-pattern) .home-page { background: var(--t-bg); }
 .home-bg {
   position: absolute; inset: -10%; pointer-events: none;
   background:
