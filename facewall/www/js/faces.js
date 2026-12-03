@@ -1704,7 +1704,9 @@ function compValue(store, id) {
 
 // ============================================================ host + ticker
 const live = new Set();
-let lastSecond = -1;
+let lastSecond = -1, lite = false;
+/** Lightweight mode: faces redraw once a second instead of every frame (second hands tick instead of sweeping). */
+export function setFacesLite(v) { lite = !!v; for (const f of live) f.dirty = true; }
 function loop() {
   const now = new Date();
   const sec = now.getSeconds();
@@ -1712,7 +1714,7 @@ function loop() {
   for (const f of live) {
     if (f.paused) continue;
     if (newSecond) f.tickTime?.(now);
-    if (f.smooth) f.inst.update(now, true);
+    if (f.smooth && !lite) f.inst.update(now, true);
     else if (newSecond || f.dirty) { f.dirty = false; f.inst.update(now, false); }
   }
   requestAnimationFrame(loop);

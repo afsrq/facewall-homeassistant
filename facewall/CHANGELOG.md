@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.63.0
+- **Lightweight mode for slower tablets.** Settings → This iPad → **Performance**: Auto, Full effects or Lightweight, set per screen.
+  - Lightweight turns off the things that cost the most to draw: blur behind tiles and menus, the Glass edge bending, the blurred background, moving weather backgrounds, the now-playing glow and icon glows. Clock faces redraw once a second instead of every frame, so second hands tick instead of sweeping.
+  - **Auto** picks Lightweight on Android tablets with little memory (4 GB or less) or four or fewer processor cores, and Full effects everywhere else. iPads stay on Full effects unless you choose otherwise.
+
 ## 1.62.0
 - **Full screen, to hide Android's bottom bar.** Settings → This iPad → **Full screen** hides the Android navigation bar and status bar on that screen. Android brings the bars back after a swipe up or when the app is reopened; the next tap hides them again. Inside Home Assistant the whole Home Assistant page goes full screen. It's set per screen, and says "Not available here" where the browser or app doesn't allow it (iPads).
 

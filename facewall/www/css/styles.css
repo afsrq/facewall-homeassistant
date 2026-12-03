@@ -1470,3 +1470,12 @@ body[data-look="bold"] .home-grid > .card { box-shadow: calc(5px * var(--depth, 
 body[data-look="bold"] :is(.toggle.on, .cover.on):not(.tc-on) { box-shadow: calc(5px * var(--depth, 0)) calc(5px * var(--depth, 0)) 0 color-mix(in srgb, var(--t-accent) 55%, #000); }
 body[data-look="bold"] .light.on:not(.tc-on) { box-shadow: calc(5px * var(--depth, 0)) calc(5px * var(--depth, 0)) 0 color-mix(in srgb, rgb(var(--lc)) 55%, #000); }
 
+/* ---- Lightweight mode (body.lite): for slower tablets. No blur, no filters, fewer shadows, no decorative animation. */
+body.lite *, body.lite *::before, body.lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.lite .home-bg, body.lite .tile-ic, body.lite .ic { filter: none !important; }
+body.lite .home-grid > .card { text-shadow: none; }
+body.lite .home-grid > .card, body.lite .home-rail { box-shadow: 0 2px 8px rgba(0,0,0,0.14) !important; transition: none; }
+body.lite .home-fx, body.lite .np-glow { display: none !important; }
+/* Glass without blur: a touch more fill so text stays readable. */
+body.lite[data-look="glass"]:not(.tile-alpha) { --t-card: color-mix(in srgb, var(--t-bg) 55%, transparent); }
+

@@ -516,7 +516,7 @@ export class HomePage {
     this.root.classList.toggle('editing', this.editing);
     this.fxCanvas ||= h('canvas.home-fx', { 'aria-hidden': 'true' });
     this.fx ||= new Fx(this.fxCanvas, () => this.fxNow, () => this.store.settings?.general?.fx?.amount || 'some');
-    this.fxNow = fxMode(this.store, this.store.settings);
+    this.fxNow = document.body.classList.contains('lite') ? null : fxMode(this.store, this.store.settings);
     const rail = this.rail();
     this.root.classList.toggle('has-panel', !!rail && this.panelMode);
     this.root.classList.toggle('has-rail', !!rail && !this.panelMode);
@@ -697,7 +697,7 @@ export class HomePage {
   }
 
   tick() {
-    if (this.fx) this.fxNow = fxMode(this.store, this.store.settings);
+    if (this.fx) this.fxNow = document.body.classList.contains('lite') ? null : fxMode(this.store, this.store.settings);
     if (this.side) this.updateSide();
     if ((this._fitN = (this._fitN || 0) + 1) % 2 === 0) this.fit(); // tiles that show/hide on their own
     const now = new Date();

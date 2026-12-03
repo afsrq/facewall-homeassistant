@@ -1,6 +1,6 @@
 // Facewall app shell: pager (clock ⇄ room pages), face picker, customize, gallery, settings, per-screen settings.
 import { Store, domainOf, isOn, COUNTDOWN_PRESETS, countdownInfo } from './data.js';
-import { FACES, FACE_ORDER, mountFace, TIME_FACES, TIME_POS, faceEdgeColors } from './faces.js';
+import { FACES, FACE_ORDER, mountFace, TIME_FACES, TIME_POS, faceEdgeColors, setFacesLite } from './faces.js';
 import { HomePage, mediaArt, SECTION_PRESETS, cameraUrl, TIMER_OK, ALL_OFF, SCENES, tileName, tileIcon, sizeOf, pageOf, iconHtml, stylesFor, styleOf, kindFor, ICON_MOVABLE, ICON_POSITIONS, NAME_POSITIONS, MAX_H, MIN_SIZE, roundSize, fmtSize, colorSlots, tileBackground } from './home.js';
 import { THEMES, THEME_GROUPS, DEFAULT_THEME, themeById, themeVars, applyTheme, LOOKS, applyLook, WALLPAPERS } from './themes.js';
 import { loadIcons, loadCustom, customList, iconSvg, searchIcons, LIBRARIES, SETS, uploadIcons, deleteIcon, onIconsChanged, searchOnline, useOnlineIcon } from './iconlib.js';
@@ -102,7 +102,7 @@ class App {
     setTimeout(() => { this.syncTheme(); this.shiftPixels(true); this.glowSync(); }, 2500);
     setInterval(() => this.todSync(), 30000);
     this.store.addEventListener('state', (e) => { if (String(e.detail).startsWith('media_player.') && this.screen.glow?.on) { clearTimeout(this._glowT); this._glowT = setTimeout(() => this.glowSync(), 300); } });
-    this.applyHa(); this.todSync();
+    this.applyHa(); this.applyLite(); this.todSync();
     this.buildShell();
     this.renderFace();
     this.renderRooms();
@@ -118,7 +118,7 @@ class App {
       this.store.syncCountdowns();
       if (!e.detail.external) return;
       if (!this.themePreviewing) { this.appliedTheme = applyTheme(this.themeId()).id; applyLook(this.settings.general.look); }
-      this.applyHa(); this.todSync();
+      this.applyHa(); this.applyLite(); this.todSync();
       this.renderFace(); this.renderRooms();
     });
     this.store.addEventListener('status', () => { this.showStatus(); this.syncTheme(); });
@@ -154,6 +154,19 @@ class App {
     return id;
   }
   get screen() { return this.settings.screens?.[this.screenId] || {}; }
+  /** Would this device struggle with the full effects? (Android tablets with little memory or few cores.) */
+  weakDevice() { return /Android/i.test(navigator.userAgent) && ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4); }
+  /** Lightweight mode for this screen: its own choice, or automatic on weaker Android tablets. */
+  isLite() { const p = this.screen.perf; return p === 'lite' || (p !== 'full' && this.weakDevice()); }
+  applyLite() {
+    const on = this.isLite();
+    if (document.body.classList.contains('lite') === on && this._liteSet) return;
+    this._liteSet = true;
+    document.body.classList.toggle('lite', on);
+    setFacesLite(on);
+    this.rooms?.forEach((r) => r.render());
+    if (this.glowEl) this.glowSync();
+  }
   /** This screen's theme: its own choice, else the house theme. */
   baseThemeId() { return this.screen.theme || this.settings.general?.theme || DEFAULT_THEME; }
   /** The theme to show now: this iPad's night theme after dark, otherwise its own or the house theme. */
@@ -318,7 +331,7 @@ class App {
     });
   }
   async glowSync() {
-    const g = this.screen.glow;
+    const g = document.body.classList.contains('lite') ? null : this.screen.glow;
     const id = this.glowPlayer();
     if (!this.glowEl) {
       this.glowEl = h('div.np-glow', {}, h('div.np-a'), h('div.np-b'));
@@ -890,6 +903,8 @@ class App {
         sc.sleepMin || sc.motion ? row('When it wakes', segmented([{ v: 'clock', label: 'Clock' }, { v: 'page', label: 'This iPad’s page' }, { v: 'stay', label: 'Where it was' }], sc.wakeTo || 'clock', (v) => this.updateScreen((x) => { x.wakeTo = v; }))) : null,
         row('Hide Home Assistant’s sidebar and top bar', toggle(!!sc.hideHa, (v) => { this.updateScreen((x) => { if (v) x.hideHa = true; else delete x.hideHa; }); render(); }),
           inHaPanel ? 'Full screen inside Home Assistant on this iPad' : 'For when Facewall is opened inside Home Assistant (its sidebar or the app)'),
+        row('Performance', segmented([{ v: null, label: 'Auto' }, { v: 'full', label: 'Full effects' }, { v: 'lite', label: 'Lightweight' }], sc.perf ?? null, (v) => { this.updateScreen((x) => { if (v) x.perf = v; else delete x.perf; }); this.applyLite(); this.rooms.forEach((r) => r.render()); render(); }),
+          `Lightweight turns off blur, glass bending, moving backgrounds, glows and sweeping second hands, for slower tablets. ${sc.perf ? '' : 'Auto has chosen ' + (this.isLite() ? 'Lightweight' : 'Full effects') + ' for this screen'}`),
         row('Full screen', canFullscreen()
           ? toggle(!!sc.fullscreen, (v) => {
             this.updateScreen((x) => { if (v) x.fullscreen = true; else delete x.fullscreen; });

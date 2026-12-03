@@ -76,7 +76,7 @@ function filterFor(w, h, r, depth) {
   return id;
 }
 
-const active = () => document.body.dataset.look === 'glass' && !document.body.classList.contains('no-refract');
+const active = () => document.body.dataset.look === 'glass' && !document.body.classList.contains('no-refract') && !document.body.classList.contains('lite');
 
 function sync(root) {
   const on = active() && root.clientWidth > 0;
