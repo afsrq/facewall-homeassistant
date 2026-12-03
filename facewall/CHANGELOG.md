@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.62.0
+- **Full screen, to hide Android's bottom bar.** Settings → This iPad → **Full screen** hides the Android navigation bar and status bar on that screen. Android brings the bars back after a swipe up or when the app is reopened; the next tap hides them again. Inside Home Assistant the whole Home Assistant page goes full screen. It's set per screen, and says "Not available here" where the browser or app doesn't allow it (iPads).
+
 ## 1.61.2
 - **A wallpaper now replaces the theme's own pattern.** Some themes (the Palm Springs ones, for example) come with a repeating pattern of rounded squares and circles. It used to stay underneath any wallpaper you chose, in every style except Glass. Choosing a wallpaper now removes it.
 - To remove the pattern without a wallpaper: Settings → Theming → Background → **Theme's own pattern** (shown for themes that have one).

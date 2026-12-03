@@ -5,7 +5,7 @@ import { HomePage, mediaArt, SECTION_PRESETS, cameraUrl, TIMER_OK, ALL_OFF, SCEN
 import { THEMES, THEME_GROUPS, DEFAULT_THEME, themeById, themeVars, applyTheme, LOOKS, applyLook, WALLPAPERS } from './themes.js';
 import { loadIcons, loadCustom, customList, iconSvg, searchIcons, LIBRARIES, SETS, uploadIcons, deleteIcon, onIconsChanged, searchOnline, useOnlineIcon } from './iconlib.js';
 import { icon, domainIcon } from './icons.js';
-import { inHaPanel, setHaKiosk, openHaMenu, setHaFill, canFill, setHaChrome, haStartInfo, setHaStart } from './hapanel.js';
+import { inHaPanel, setHaKiosk, openHaMenu, setHaFill, canFill, setHaChrome, haStartInfo, setHaStart, canFullscreen, inFullscreen, enterFullscreen, leaveFullscreen } from './hapanel.js';
 import { FONTS, WEIGHTS, SEPARATORS, PARTS, DATE_FORMATS, fmtDate, defaultHeader, headerOf, headerSegments, headerContent, headerVars, weatherEntity } from './header.js';
 import { h, press, sheet, toast, toggle, segmented, swatches, row, entitySelect, openSheets } from './ui.js';
 
@@ -96,6 +96,8 @@ class App {
     else { const m = clone(this.store.settings); if (migrate(m)) this.store.saveSettings(m); }
     if (this.store.mode === 'demo') document.body.classList.add('demo');
     this.screenId = this.resolveScreen();
+    // Full screen for this screen: browsers only allow it after a tap, so ask (again) on any tap while it's wanted.
+    document.addEventListener('pointerdown', () => { if (this.settings?.screens?.[this.screenId]?.fullscreen && canFullscreen() && !inFullscreen()) enterFullscreen().catch(() => {}); }, true);
     { this.appliedTheme = applyTheme(this.themeId()).id; applyLook(this.settings.general.look); }
     setTimeout(() => { this.syncTheme(); this.shiftPixels(true); this.glowSync(); }, 2500);
     setInterval(() => this.todSync(), 30000);
@@ -888,6 +890,14 @@ class App {
         sc.sleepMin || sc.motion ? row('When it wakes', segmented([{ v: 'clock', label: 'Clock' }, { v: 'page', label: 'This iPad’s page' }, { v: 'stay', label: 'Where it was' }], sc.wakeTo || 'clock', (v) => this.updateScreen((x) => { x.wakeTo = v; }))) : null,
         row('Hide Home Assistant’s sidebar and top bar', toggle(!!sc.hideHa, (v) => { this.updateScreen((x) => { if (v) x.hideHa = true; else delete x.hideHa; }); render(); }),
           inHaPanel ? 'Full screen inside Home Assistant on this iPad' : 'For when Facewall is opened inside Home Assistant (its sidebar or the app)'),
+        row('Full screen', canFullscreen()
+          ? toggle(!!sc.fullscreen, (v) => {
+            this.updateScreen((x) => { if (v) x.fullscreen = true; else delete x.fullscreen; });
+            (v ? enterFullscreen() : leaveFullscreen()).catch((e) => { if (v) toast('This app didn’t allow full screen: ' + (e.message || e)); });
+            render();
+          })
+          : h('div.row-value', { text: 'Not available here' }),
+          canFullscreen() ? 'Hides the Android navigation bar and status bar on this screen. If the bars come back (after a swipe up, or reopening the app), the next tap hides them again' : 'This browser or app doesn’t let a page hide the system bars. On iPads, Guided Access does this'),
         inHaPanel ? row('Edge to edge', toggle(sc.edge !== false, (v) => { this.updateScreen((x) => { if (v) delete x.edge; else x.edge = false; }); render(); }),
           'Colours the Home Assistant app’s own strips (behind the status bar and around the page) to match the screen, and covers them when the sidebar is hidden. In the app’s Kiosk mode, also turn on “Hide status bar”.') : null,
         inHaPanel && sc.hideHa ? row('Home Assistant menu', h('button.pill.sm', { text: 'Open', onclick: () => { openHaMenu(); } }), 'Opens Home Assistant’s sidebar over Facewall') : null,

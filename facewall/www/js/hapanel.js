@@ -136,3 +136,18 @@ export async function setHaStart(on) {
   else delete cur.default_panel;
   await hass.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'core', value: cur });
 }
+
+// ------------------------------------------------------------------ full screen (hides Android's navigation bar and status bar)
+// Browsers only allow this after a tap, and leave it when the app is closed or the bars are swiped back, so Facewall
+// asks again on the next tap. Inside Home Assistant the whole Home Assistant page goes full screen, not just our frame.
+function fsDoc() { try { if (window.parent !== window && window.parent.document) return window.parent.document; } catch { /* another origin */ } return document; }
+const fsEl = (d) => d.fullscreenElement || d.webkitFullscreenElement || null;
+export function canFullscreen() { const d = fsDoc(), e = d.documentElement; return !!(e.requestFullscreen || e.webkitRequestFullscreen) && d.fullscreenEnabled !== false && d.webkitFullscreenEnabled !== false; }
+export function inFullscreen() { return !!fsEl(fsDoc()) || !!fsEl(document) || window.matchMedia?.('(display-mode: fullscreen)').matches; }
+export async function enterFullscreen() {
+  const e = fsDoc().documentElement;
+  if (e.requestFullscreen) return e.requestFullscreen({ navigationUI: 'hide' });
+  if (e.webkitRequestFullscreen) return e.webkitRequestFullscreen();
+  throw new Error('This browser has no full screen');
+}
+export async function leaveFullscreen() { const d = fsDoc(); if (fsEl(d)) return (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
