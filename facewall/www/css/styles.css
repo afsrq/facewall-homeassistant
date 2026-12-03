@@ -1074,7 +1074,7 @@ body[data-look="material"] .tile-ic { display: inline-grid; place-items: center;
 body[data-look="material"] .card.icon-center .tile-ic { padding: 0.25em; }
 body[data-look="material"] :is(.toggle.on, .cover.on):not(.tc-on) { background: var(--m-tonal); color: var(--t-text); }
 body[data-look="material"] :is(.toggle.on, .cover.on, .climate.on):not(.tc-on) .tile-ic { background: var(--t-accent); color: #fff; }
-body[data-look="material"] .light.on:not(.tc-on) { background: color-mix(in srgb, rgb(var(--lc)) min(100%, calc(34% * var(--lv, 1) * var(--tile-alpha, 1) + 6%)), var(--t-card-base)); box-shadow: none; color: var(--t-text); }
+body[data-look="material"] .light.on:not(.tc-on) { background: color-mix(in srgb, rgb(var(--lc)) min(100%, calc(58% * var(--lv, 1) * var(--tile-alpha, 1) + 6%)), var(--t-card-base)); box-shadow: none; color: var(--t-text); }
 body[data-look="material"] .light.on:not(.tc-on) .tile-ic { background: rgb(var(--lc)); color: #1c1b1f; filter: none; }
 body[data-look="material"] .card:not(.climate):not(.weather) :is(.round-btn, .chip) { background: color-mix(in srgb, var(--t-accent) 14%, transparent); }
 body[data-look="material"] .home-rail { border-radius: 30px; box-shadow: none; border: 0; background: var(--m-surface); }
@@ -1203,9 +1203,9 @@ body[data-look="bold"] .home-grid > .card { border-radius: clamp(14px, 1.6vw, 20
 body[data-look="bold"]:not(.tile-alpha) { --t-card: transparent; }
 body[data-look="bold"] .tile-name { font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: clamp(11px, 6cqmin, 22px); }
 body[data-look="bold"] .tile-state { font-weight: 600; opacity: 0.8; }
-body[data-look="bold"] :is(.toggle.on, .cover.on):not(.tc-on) { background: var(--t-accent); border-color: var(--t-accent); color: #fff; }
+body[data-look="bold"] :is(.toggle.on, .cover.on):not(.tc-on) { background: var(--t-accent); border-color: transparent; color: #fff; }
 body[data-look="bold"] :is(.toggle.on, .cover.on):not(.tc-on) .tile-ic { color: #fff; }
-body[data-look="bold"] .light.on:not(.tc-on) { background: rgba(var(--lc), calc(0.9 * var(--tile-alpha, 1))); border-color: rgb(var(--lc)); box-shadow: none; }
+body[data-look="bold"] .light.on:not(.tc-on) { background: rgba(var(--lc), var(--tile-alpha, 1)); border-color: transparent; box-shadow: none; }
 body[data-look="bold"] .light.on:not(.tc-on) .tile-ic { filter: none; }
 body[data-look="bold"] :is(.round-btn, .chip) { background: transparent; border: 2px solid var(--t-soft-2); }
 body[data-look="bold"] .home-rail { border-radius: 18px; box-shadow: none; border: 2px solid var(--t-soft-2); background: var(--t-bg); }
@@ -1482,4 +1482,19 @@ body.lite[data-look="glass"]:not(.tile-alpha) { --t-card: color-mix(in srgb, var
 /* ---- Instant tile changes (body.instant): no fade between off and on. */
 body.instant .home-grid .card, body.instant .home-grid .card *, body.instant .home-grid .card::before, body.instant .home-grid .card::after,
 body.instant .home-rail *, body.instant .g-lens::after { transition: none !important; }
+
+/* ---- Flat coloured tiles (Apple Home, Material You, Facewall Bold).
+   A tile that's on is one clean block of colour: no shine, no coloured glow, and no outline in a different shade.
+   (Only Glass is meant to look like a physical object.) */
+/* Backgrounds start under the border, so a gradient never leaves a mismatched line round the edge. */
+.home-grid > .card { background-origin: border-box; }
+body[data-look="apple"] .light.on:not(.tc-on) { background: rgba(var(--lc), calc(var(--la) * var(--tile-alpha, 1))); border-color: transparent; box-shadow: var(--t-card-shadow); }
+body:is([data-look="apple"], [data-look="material"], [data-look="bold"]) .light.on:not(.tc-on) .tile-ic { filter: none; }
+body:is([data-look="apple"], [data-look="material"], [data-look="bold"]) :is(.toggle.on, .cover.on):not(.tc-on) { border-color: transparent; }
+body:is([data-look="apple"], [data-look="material"], [data-look="bold"]) .card.tc-on:is(.light.on, .toggle.on, .cover.on, .climate.on, .timer.on, .action.fired, .lock.unlocked, .alloff:not(.dim)) { background: var(--tc-on-bg) !important; border-color: transparent; }
+body[data-look="apple"] .card.tc-on:is(.light.on, .toggle.on, .cover.on, .climate.on, .timer.on, .action.fired, .lock.unlocked, .alloff:not(.dim)) { box-shadow: var(--t-card-shadow); }
+body[data-look="material"] .card.tc-on:is(.light.on, .toggle.on, .cover.on, .climate.on, .timer.on, .action.fired, .lock.unlocked, .alloff:not(.dim)) { box-shadow: none; }
+body[data-look="bold"] .card.tc-on:is(.light.on, .toggle.on, .cover.on, .climate.on, .timer.on, .action.fired, .lock.unlocked, .alloff:not(.dim)) { box-shadow: calc(5px * var(--depth, 0)) calc(5px * var(--depth, 0)) 0 color-mix(in srgb, rgb(var(--tc-on-rgb)) 55%, #000); }
+/* A tile with its own off colour: no outline in the theme's border shade either. */
+body:is([data-look="apple"], [data-look="material"], [data-look="bold"]) .card.tc-off:not(:is(.light.on, .toggle.on, .cover.on, .climate.on, .timer.on, .action.fired, .lock.unlocked, .alloff:not(.dim))) { border-color: transparent; }
 

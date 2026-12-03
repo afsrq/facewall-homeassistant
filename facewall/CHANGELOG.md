@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.67.1
+- **Flat, clean coloured tiles in Apple Home, Material You and Facewall Bold.** A tile that's on is now one even block of colour. Removed: the white shine across the tile, the coloured glow underneath, the glow on the icon, and the outline in a slightly different shade that made the edge look rough. Tiles with their own colours get the same treatment. Glass keeps its depth; that style is meant to look like an object.
+- Material You: lights that are on are more clearly coloured on dark themes.
+- Fixed a thin mismatched line at the edge of tiles that use a colour blend.
+
 ## 1.67.0
 - **One on colour (and off colour) for every tile.** Settings → Theming → Colours → **On colour for all tiles** and **Off colour for all tiles**, each a single colour or a two-colour blend. No need to set each tile. A tile that has its own colour keeps it.
   - Lights keep showing the colour of the light itself unless you turn on **Lights use it too**. Climate tiles keep their mode colours, and weather keeps its sky.
