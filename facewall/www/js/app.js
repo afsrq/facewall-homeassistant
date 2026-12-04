@@ -255,7 +255,7 @@ class App {
     this.onPage();
   }
   get pageCount() { return 1 + (this.settings.pages || []).length; }
-  step(d) { this.goTo(Math.max(0, Math.min(this.pageCount - 1, this.page + d))); }
+  step(d) { this.goTo(Math.max(0, Math.min(this.pageCount - 1, this.page + d)), false); }
   setMouse(on) { document.body.classList.toggle('mouse', !!on); }
   showNav() {
     document.body.classList.add('nav-show');
@@ -397,7 +397,8 @@ class App {
     this.goTo(i + 1);
   }
 
-  goTo(p, instant) {
+  /** Show a page. Taps and buttons jump straight there; only the arrow keys and arrow buttons slide (swiping is the browser's own scroll). */
+  goTo(p, instant = true) {
     this.page = p;
     this.pager.scrollTo({ left: p * this.pager.clientWidth, behavior: instant ? 'auto' : 'smooth' });
     this.onPage();
@@ -901,7 +902,7 @@ class App {
           sel.value = this.clockTapTarget();
           sel.onchange = () => this.updateScreen((x) => { x.clockTap = sel.value; });
           return sel;
-        })(), 'A quick way to this iPad’s room without swiping'),
+        })(), 'Opens straight away, with no sliding. Swiping between pages still works'),
         row('Screen off after', segmented([{ v: 0, label: 'Never' }, { v: 5, label: '5 min' }, { v: 15, label: '15 min' }, { v: 30, label: '30 min' }, { v: 60, label: '1 hour' }], sc.sleepMin || 0, (v) => { this.updateScreen((x) => { if (v) x.sleepMin = v; else delete x.sleepMin; }); render(); }),
           'The screen goes black when nobody touches it or moves in the room. Tap it to wake it.'),
         row('Wake on motion', entitySelect(this.store, sc.motion, [['Motion and presence', ['binary_sensor']]], (v) => { this.updateScreen((x) => { if (v) x.motion = v; else delete x.motion; }); render(); }, 'No sensor'),

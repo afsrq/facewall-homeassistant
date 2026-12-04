@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.67.2
+- **Tapping the clock opens the page at once.** No more sliding across to it. The same goes for the page dots, the Clock and Pages buttons, section jumps and the return to the clock after idle time. Swiping between pages still works as before, and the arrow keys and arrow buttons still slide.
+- Which page the clock opens is set per screen in Settings → This iPad → **Tap the clock to**.
+
 ## 1.67.1
 - **Flat, clean coloured tiles in Apple Home, Material You and Facewall Bold.** A tile that's on is now one even block of colour. Removed: the white shine across the tile, the coloured glow underneath, the glow on the icon, and the outline in a slightly different shade that made the edge look rough. Tiles with their own colours get the same treatment. Glass keeps its depth; that style is meant to look like an object.
 - Material You: lights that are on are more clearly coloured on dark themes.
