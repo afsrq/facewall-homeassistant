@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.67.3
+- **More reliable on/off for lights and switches** (aimed at Govee lights connected through Matter). Tapping a tile now tells Home Assistant exactly "turn on" or "turn off", the way Home Assistant's own dashboard does, instead of "toggle". If Home Assistant doesn't know a light's state, taps alternate on and off.
+- Slow devices: Facewall waits up to 30 seconds for Home Assistant to carry out a command (was 15), and keeps showing the tapped state for up to 30 seconds while the device catches up (was 6).
+- If Home Assistant refuses or fails a command, the tile goes straight back and a message names the tile and gives Home Assistant's reason. The same reason is written to Facewall's log as "Action failed", and slow commands as "Slow action".
+
 ## 1.67.2
 - **Tapping the clock opens the page at once.** No more sliding across to it. The same goes for the page dots, the Clock and Pages buttons, section jumps and the return to the clock after idle time. Swiping between pages still works as before, and the arrow keys and arrow buttons still slide.
 - Which page the clock opens is set per screen in Settings → This iPad → **Tap the clock to**.

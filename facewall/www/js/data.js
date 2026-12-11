@@ -78,7 +78,8 @@ export class Store extends EventTarget {
   }
   /** Show a tap's result straight away, before Home Assistant confirms it. If no confirmation comes, go back to what it really is. */
   _predict(domain, service, data, target) {
-    if (this.mode === 'demo' || !['turn_on', 'turn_off', 'toggle'].includes(service)) return;
+    if (this.mode === 'demo' || !['turn_on', 'turn_off', 'toggle'].includes(service)) return [];
+    const guessed = [];
     const ids = [].concat(target?.entity_id ?? data?.entity_id ?? []).filter((x) => typeof x === 'string');
     for (const id of ids) {
       const d = id.split('.')[0];
@@ -96,7 +97,9 @@ export class Store extends EventTarget {
       this._guess.set(id, g);
       this.states.set(id, { ...shown, state: want, attributes: attrs });
       this.dispatchEvent(new CustomEvent('state', { detail: id }));
+      guessed.push(id);
     }
+    return guessed;
   }
   _setForecast(id, f) {
     this.forecasts = { ...this.forecasts, [id]: f };
@@ -110,7 +113,21 @@ export class Store extends EventTarget {
   }
 
   // ---- actions
-  call(domain, service, data = {}, target) { try { this._predict(domain, service, data, target); } catch { /* guessing is optional */ } return this.adapter.call(domain, service, data, target); }
+  call(domain, service, data = {}, target) {
+    let ids = [];
+    try { ids = this._predict(domain, service, data, target) || []; } catch { /* guessing is optional */ }
+    const p = Promise.resolve(this.adapter.call(domain, service, data, target));
+    if (ids.length) p.then((ok) => { for (const id of ids) this._settleGuess(id, ok !== false); });
+    return p;
+  }
+  /** Home Assistant took the command: wait longer for slow (cloud) devices to report. It refused: show the real state now. */
+  _settleGuess(id, accepted) {
+    const g = this._guess?.get(id);
+    if (!g) return;
+    clearTimeout(g.timer);
+    const back = () => { if (this._guess.get(id) !== g) return; this._guess.delete(id); this.states.set(id, g.real); this.dispatchEvent(new CustomEvent('state', { detail: id })); };
+    if (accepted) g.timer = setTimeout(back, 30000); else back();
+  }
   /** Call a service that answers (e.g. Music Assistant search). Resolves to the response, or throws. */
   ask(domain, service, data = {}, target) { return this.adapter.ask ? this.adapter.ask(domain, service, data, target) : Promise.reject(new Error('not supported')); }
   /** Browse a media player's library (Home Assistant's media browser). */
@@ -129,8 +146,18 @@ export class Store extends EventTarget {
     const on = isOn(s);
     const t = { entity_id: id };
     switch (d) {
-      case 'light': case 'switch': case 'fan': case 'input_boolean': case 'automation': case 'siren': case 'humidifier':
-        this.call(d, 'toggle', {}, t); return !on;
+      case 'light': case 'switch': case 'fan': case 'input_boolean': case 'siren': case 'humidifier': {
+        // Say exactly what we want (on or off), as Home Assistant's own dashboard does, instead of "toggle": some
+        // integrations (cloud lights such as Govee) handle toggle badly or report their state late or not at all.
+        // When Home Assistant doesn't know the state, alternate from what we last sent.
+        this._sent ||= new Map();
+        const known = s && (s.state === 'on' || s.state === 'off') && !s.attributes?.assumed_state;
+        const last = this._sent.get(id);
+        const wantOn = known || !last || Date.now() - last.at > 600000 ? !on : !last.on;
+        this._sent.set(id, { on: wantOn, at: Date.now() });
+        this.call(d, wantOn ? 'turn_on' : 'turn_off', {}, t); return wantOn;
+      }
+      case 'automation': this.call(d, 'toggle', {}, t); return !on;
       case 'lock': this.call('lock', s?.state === 'locked' ? 'unlock' : 'lock', {}, t); return s?.state !== 'locked';
       case 'cover': this.call('cover', 'toggle', {}, t); return !on;
       case 'scene': this.call('scene', 'turn_on', {}, t); return true;
@@ -255,8 +282,12 @@ class ServerAdapter {
   stopPolling() { clearInterval(this.poll); this.poll = null; }
 
   async call(domain, service, data, target) {
-    try { await fetchJSON('api/service', { method: 'POST', body: JSON.stringify({ domain, service, data, target }) }); }
-    catch (e) { this.store.dispatchEvent(new CustomEvent('error', { detail: e.message })); }
+    try { await fetchJSON('api/service', { method: 'POST', body: JSON.stringify({ domain, service, data, target }) }, 35000); return true; }
+    catch (e) {
+      const who = [].concat(target?.entity_id || []).map((id) => this.store.name(id) || id).join(', ');
+      this.store.dispatchEvent(new CustomEvent('error', { detail: `${who ? who + ': ' : ''}Home Assistant didn’t do it (${e.message})` }));
+      return false;
+    }
   }
   async ask(domain, service, data, target) {
     return (await fetchJSON('api/service', { method: 'POST', body: JSON.stringify({ domain, service, data, target, response: true }) }, 30000)).response;

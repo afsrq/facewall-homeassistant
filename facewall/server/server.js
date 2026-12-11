@@ -12,7 +12,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '1.67.2';
+const VERSION = '1.67.3';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.resolve(__dirname, '..', 'www');
 const PORT = Number(process.env.PORT || 8099);
@@ -562,11 +562,11 @@ async function saveTimers() {
   broadcast('timers', timers);
   try { await writeJSON(TIMERS_FILE, timers); } catch (e) { log('Could not save timers:', e.message); }
 }
-async function callService(domain, service, data = {}, target, response = false) {
+async function callService(domain, service, data = {}, target, response = false, timeoutMs) {
   const msg = { type: 'call_service', domain, service, service_data: data };
   if (target) msg.target = target;
   if (response) msg.return_response = true;
-  return haRequest(msg);
+  return haRequest(msg, timeoutMs);
 }
 // Which integration each entity comes from and which device it belongs to (for TV remotes and Music Assistant).
 let registryCache = null, registryAt = 0;
@@ -819,8 +819,14 @@ async function handleApi(req, res, route) {
     const { domain, service, data, target, response } = await readBody(req);
     if (!NAME.test(domain || '') || !NAME.test(service || '')) return json(res, 400, { error: 'bad service' });
     if (!serviceAllowed(domain, service)) { log('Blocked action', `${domain}.${service}`); return json(res, 403, { error: `Facewall doesn't run ${domain}.${service}` }); }
-    try { const r = await callService(domain, service, data || {}, target, !!response); return json(res, 200, { ok: true, response: response ? r?.response ?? null : undefined }); }
-    catch (e) { return json(res, 502, { error: e.message }); }
+    const who = [].concat(target?.entity_id || data?.entity_id || []).join(', ');
+    const t0 = Date.now();
+    // Cloud devices can take a while to answer, so give Home Assistant 30 seconds before giving up.
+    try {
+      const r = await callService(domain, service, data || {}, target, !!response, 30000);
+      if (!response && Date.now() - t0 > 3000) log(`Slow action: ${domain}.${service} ${who} took ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+      return json(res, 200, { ok: true, response: response ? r?.response ?? null : undefined });
+    } catch (e) { log(`Action failed: ${domain}.${service} ${who}: ${e.message}`); return json(res, 502, { error: e.message }); }
   }
 
   // What Home Assistant says about Music Assistant, for the Music page's "why can't I search" note.
