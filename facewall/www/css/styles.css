@@ -1498,3 +1498,11 @@ body[data-look="bold"] .card.tc-on:is(.light.on, .toggle.on, .cover.on, .climate
 /* A tile with its own off colour: no outline in the theme's border shade either. */
 body:is([data-look="apple"], [data-look="material"], [data-look="bold"]) .card.tc-off:not(:is(.light.on, .toggle.on, .cover.on, .climate.on, .timer.on, .action.fired, .lock.unlocked, .alloff:not(.dim))) { border-color: transparent; }
 
+/* ---- Searchable entity picker */
+.ep-btn { cursor: pointer; text-align: left; font: inherit; font-size: 15px; overflow: hidden; white-space: nowrap; }
+.ep-text { display: block; overflow: hidden; text-overflow: ellipsis; }
+.ep-search { width: 100%; text-align: left; margin-bottom: 8px; }
+.ep-row { background: none; border: 0; border-bottom: 1px solid var(--line); color: inherit; font: inherit; cursor: pointer; padding: 10px 8px; border-radius: 10px; }
+.ep-row.sel { background: rgba(10,132,255,0.22); }
+.ep-group { margin-top: 14px; }
+

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.68.0
+- **Searchable entity picker.** Everywhere you choose an entity (a tile's Entity, sensors, remotes, calendars, show-when rules and so on), the long drop-down is now a list with a search box. Type part of the name, room or entity id; several words narrow it down.
+- Light **segments** (the single sections of a Govee-style light strip, "… Segment 007") are hidden from the list unless you search for "segment", so the light itself is easy to find.
+
 ## 1.67.3
 - **More reliable on/off for lights and switches** (aimed at Govee lights connected through Matter). Tapping a tile now tells Home Assistant exactly "turn on" or "turn off", the way Home Assistant's own dashboard does, instead of "toggle". If Home Assistant doesn't know a light's state, taps alternate on and off.
 - Slow devices: Facewall waits up to 30 seconds for Home Assistant to carry out a command (was 15), and keeps showing the tapped state for up to 30 seconds while the device catches up (was 6).

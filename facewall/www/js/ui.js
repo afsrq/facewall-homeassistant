@@ -134,22 +134,50 @@ export function row(label, control, sub) {
   return h('div.row', {}, h('div.row-text', {}, h('div.row-label', { text: label }), sub instanceof Node ? sub : sub ? h('div.row-sub', { text: sub }) : null), control);
 }
 
-/** Native <select> of entities, grouped by domain. */
+/** Pick an entity: a button showing the current one, which opens a searchable list (homes can have thousands of entities). */
+const SEGMENT = /(^|[ _])segment[ _]?\d+\b/i; // per-LED "segment" lights (Govee and similar): hidden until you search for them
 export function entitySelect(store, value, groups, onchange, noneLabel = 'None') {
-  const sel = h('select.select');
-  sel.append(h('option', { value: '', text: noneLabel }));
-  for (const [label, domains] of groups) {
-    const items = store.list(domains);
-    if (!items.length) continue;
-    const og = h('optgroup', { label });
-    for (const s of items) {
-      const area = store.area(s.entity_id);
-      og.append(h('option', { value: s.entity_id, text: store.name(s.entity_id) + (area ? `  ·  ${area}` : '') }));
+  const label = () => (!value ? noneLabel : store.get(value) ? store.name(value) : value + ' (missing)');
+  const text = h('span.ep-text', { text: label() });
+  const btn = h('button.select.ep-btn', { type: 'button' }, text);
+  btn.addEventListener('click', () => {
+    const sh = sheet({ title: 'Choose', cls: 'ep-sheet' });
+    const q = h('input.text-in.ep-search', { type: 'search', placeholder: 'Search by name, room or entity id', autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
+    const list = h('div.ep-list');
+    const all = [];
+    for (const [glabel, domains] of groups) for (const st of store.list(domains)) {
+      const id = st.entity_id, name = store.name(id), area = store.area(id) || '';
+      all.push({ id, name, area, glabel, hay: `${name} ${area} ${id}`.toLowerCase(), seg: SEGMENT.test(name) || SEGMENT.test(id) });
     }
-    sel.append(og);
-  }
-  if (value && !store.get(value)) sel.append(h('option', { value, text: value + ' (missing)' }));
-  sel.value = value || '';
-  sel.addEventListener('change', () => onchange(sel.value || null));
-  return sel;
+    const choose = (id) => { value = id; text.textContent = label(); sh.close(); onchange(id); };
+    const draw = () => {
+      const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+      // Segments stay out of the way unless you ask for them ("segment" in the search) or nothing else matches.
+      const wantSeg = words.some((w) => w.startsWith('seg'));
+      const matched = all.filter((e) => words.every((w) => e.hay.includes(w)));
+      const plain = matched.filter((e) => !e.seg || e.id === value);
+      const hits = wantSeg || (words.length && !plain.length) ? matched : plain;
+      const hiddenSegs = matched.length - hits.length;
+      // Best first when searching: names that start with the search, then the rest; otherwise grouped as before.
+      if (words.length) hits.sort((a, b) => (b.name.toLowerCase().startsWith(words[0]) - a.name.toLowerCase().startsWith(words[0])) || (a.seg - b.seg) || a.name.localeCompare(b.name));
+      const shown = hits.slice(0, 120), out = [];
+      if (!words.length) out.push(h('button.ent-row.ep-row' + (!value ? '.sel' : ''), { onclick: () => choose(null) }, h('div.ent-text', {}, h('div.ent-name', { text: noneLabel }))));
+      let lastGroup = null;
+      for (const e of shown) {
+        if (!words.length && e.glabel !== lastGroup) { lastGroup = e.glabel; out.push(h('div.set-sub.ep-group', { text: e.glabel })); }
+        out.push(h('button.ent-row.ep-row' + (e.id === value ? '.sel' : ''), { onclick: () => choose(e.id) },
+          h('div.ent-text', {}, h('div.ent-name', { text: e.name }), h('div.ent-sub', { text: [e.area, e.id].filter(Boolean).join('  ·  ') }))));
+      }
+      if (!hits.length) out.push(h('div.about.small', { text: 'Nothing matches. Try fewer letters, or part of the entity id.' }));
+      if (hits.length > shown.length) out.push(h('div.about.small', { text: `Showing the first ${shown.length} of ${hits.length}. Type more to narrow it down.` }));
+      if (hiddenSegs) out.push(h('div.about.small', { text: `${hiddenSegs} light segment${hiddenSegs === 1 ? ' is' : 's are'} hidden (single sections of a light strip). Add “segment” to your search to see them.` }));
+      list.replaceChildren(...out);
+    };
+    q.addEventListener('input', draw);
+    sh.body.append(q, list);
+    draw();
+    list.querySelector('.sel')?.scrollIntoView({ block: 'center' });
+    if (document.body.classList.contains('mouse')) q.focus();
+  });
+  return btn;
 }
