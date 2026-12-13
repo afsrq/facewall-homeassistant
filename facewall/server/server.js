@@ -12,7 +12,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '1.68.0';
+const VERSION = '1.68.1';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.resolve(__dirname, '..', 'www');
 const PORT = Number(process.env.PORT || 8099);
@@ -452,9 +452,18 @@ function onStateChanged({ entity_id, new_state }) {
     delete timers[entity_id]; saveTimers();
   }
   const watched = watchedEntities();
-  if (watched && !watched.has(entity_id)) return;
+  // Entities on show go out at once. Everything else follows in one small batch every couple of seconds,
+  // so a tile this list missed can never be left showing an old state.
+  if (watched && !watched.has(entity_id)) { late.set(entity_id, ha.states.get(entity_id) || null); return; }
+  late.delete(entity_id);
   broadcast('state', { id: entity_id, s: ha.states.get(entity_id) || null });
 }
+const late = new Map();
+setInterval(() => {
+  if (!late.size) return;
+  const list = [...late]; late.clear();
+  if (clients.size) broadcast('states', { list });
+}, 2000);
 
 function status() {
   return { connected: ha.connected, haVersion: ha.version, error: ha.lastError, standalone: !SUPERVISOR_TOKEN };
@@ -775,7 +784,7 @@ async function handleApi(req, res, route) {
     res.write(': hello\n\n');
     clients.add(res);
     send(res, 'snapshot', snapshot());
-    const ping = setInterval(() => res.write(': ping\n\n'), 20000);
+    const ping = setInterval(() => res.write('event: ping\ndata: 1\n\n'), 15000);
     req.on('close', () => { clearInterval(ping); clients.delete(res); });
     return;
   }

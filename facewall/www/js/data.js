@@ -245,14 +245,21 @@ class ServerAdapter {
     if (this.es) this.es.close();
     const es = new EventSource('api/events');
     this.es = es;
+    this.last = Date.now();
+    this.watch();
+    const alive = () => { this.last = Date.now(); };
+    es.onopen = alive;
+    es.addEventListener('ping', alive);
+    es.addEventListener('states', (e) => { alive(); for (const [id, s] of JSON.parse(e.data).list || []) this.store._setState(id, s); });
     let gotData = false;
     es.addEventListener('snapshot', (e) => {
+      alive();
       gotData = true; this.stopPolling();
       const snap = JSON.parse(e.data);
       this.store._setSnapshot(snap);
       if (snap.rev != null && snap.rev !== this.store.rev) this.refreshSettings();
     });
-    es.addEventListener('state', (e) => { const { id, s } = JSON.parse(e.data); this.store._setState(id, s); });
+    es.addEventListener('state', (e) => { alive(); const { id, s } = JSON.parse(e.data); this.store._setState(id, s); });
     es.addEventListener('timers', (e) => this.store._setTimers(JSON.parse(e.data)));
     es.addEventListener('forecast', (e) => { const { id, ...f } = JSON.parse(e.data); this.store._setForecast(id, f); });
     es.addEventListener('status', (e) => this.store._setStatus(JSON.parse(e.data)));
@@ -265,6 +272,20 @@ class ServerAdapter {
       // EventSource reconnects by itself; if streaming is blocked (some proxies), fall back to polling.
       if (!gotData) this.startPolling();
     };
+  }
+
+  /** The live link can go quiet without any error (a sleeping tablet, a Wi-Fi blip, a proxy that drops it),
+      which would leave tiles showing old states. The server sends a beat every 15 s: if they stop, reconnect,
+      which brings a fresh copy of every state. Also checked the moment the screen wakes or the network returns. */
+  watch() {
+    if (this.watching) return;
+    this.watching = true;
+    const check = (limit) => { if (!this.poll && Date.now() - this.last > limit) this.connect(); };
+    setInterval(() => check(40000), 10000);
+    const soon = () => check(20000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
+    window.addEventListener('pageshow', soon);
+    window.addEventListener('online', soon);
   }
 
   async refreshSettings() {

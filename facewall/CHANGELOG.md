@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.68.1
+- **Tiles no longer get stuck on an old state** (a light that is on showing as off, so taps seemed backwards). Two causes are fixed:
+  - The live link from a screen to Facewall could go quiet without any error (a tablet that slept, a Wi-Fi blip), and the screen kept showing what it last knew. Facewall now sends a beat every 15 seconds; if a screen misses them for 40 seconds, or wakes up after a pause, it reconnects and reloads every state.
+  - Facewall only passed on changes for entities it had listed as "on show". Changes to every other entity now follow in a small batch every 2 seconds, so nothing can be missed.
+
 ## 1.68.0
 - **Searchable entity picker.** Everywhere you choose an entity (a tile's Entity, sensors, remotes, calendars, show-when rules and so on), the long drop-down is now a list with a search box. Type part of the name, room or entity id; several words narrow it down.
 - Light **segments** (the single sections of a Govee-style light strip, "… Segment 007") are hidden from the list unless you search for "segment", so the light itself is easy to find.
