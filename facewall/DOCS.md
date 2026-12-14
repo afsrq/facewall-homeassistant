@@ -174,7 +174,7 @@ Settings → **Countdowns**: tap a ready-made one (Christmas, New Year, Hallowee
 Settings → **Rotate faces (this iPad)** → Take turns. Tick the faces to include (add faces first: hold the clock → Add face), then choose how often to change and whether to pick at random or in turn. Picking a face from the clock carries on the rotation from that face.
 
 ## Time as text on analog faces
-Hold the clock → Customize on Classic, Numerals, Roman, Gradient, Starburst, Atomic or Confetti → **Time as text**. Choose a corner, Above or Below (the dial shrinks to make room), then the font (same list as the page header), size, weight, colour and whether to show the date underneath.
+Hold the clock → Customize on Classic, Numerals, Roman, Gradient, Starburst, Atomic, Confetti or Primary → **Time as text**. Choose a corner, Above or Below (the dial shrinks to make room), then the font (same list as the page header), size, weight, colour and whether to show the date underneath.
 
 ## Living backgrounds
 Settings → Appearance → **Weather in the background** draws gentle rain, snow, clouds, fog, wind streaks or twinkling stars in the background, matching your weather entity (the header's, or your first one); thunderstorms add the odd soft flash. **Seasonal touches** add blossoms in April and May, falling leaves in October and November, and light snow in December and January when the weather is calm. **How much** sets the density. It only animates on the page you're looking at and stops while the screen sleeps.
@@ -211,7 +211,7 @@ Tip: for a wall iPad, turn off Auto-Lock (Settings → Display & Brightness) and
 Every face can show live Home Assistant info in its four corners (hold the clock → Customize → *Top-left / Top-right / Bottom-left / Bottom-right info*): weather (temperature and conditions), a calendar (its next event), a sensor, a media player (the song) and more.
 
 
-Classic, Numerals, Hourglow, Roman, **Starburst**, **Atomic** and **Confetti** (mid-century), Digital, **Modular** (big time with four live panels), **Word clock** (the time spelled out), Flip, and **Lamp**, a pendant bulb that glows in the real colour and brightness of a light you choose. Tap it to switch the light.
+Classic, Numerals, Hourglow, Roman, **Starburst**, **Atomic** and **Confetti** (mid-century), Digital, **Modular** (big time with four live panels), **Word clock** (the time spelled out), Flip, **Primary** (bold numbers and hands in four bright colours), and **Lamp**, a pendant bulb that glows in the real colour and brightness of a light you choose. Tap it to switch the light.
 
 ## Port 8099 and security
 
