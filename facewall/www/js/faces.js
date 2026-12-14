@@ -40,7 +40,7 @@ function luminance(hex) {
 }
 
 /** Hands-only faces can show the time as text too, in a corner or above/below the dial. */
-export const TIME_FACES = new Set(['classic', 'numerals', 'roman', 'gradient', 'starburst', 'atomic', 'confetti']);
+export const TIME_FACES = new Set(['classic', 'numerals', 'roman', 'gradient', 'starburst', 'atomic', 'confetti', 'primary']);
 export const TIME_POS = [{ v: '', label: 'Off' }, { v: 'tl', label: 'Top left' }, { v: 'tr', label: 'Top right' }, { v: 'top', label: 'Above' }, { v: 'bottom', label: 'Below' }, { v: 'bl', label: 'Bottom left' }, { v: 'br', label: 'Bottom right' }];
 const TIME_SIZE = { s: 0.07, m: 0.1, l: 0.14 };
 /** Where the dial sits: centred, or nudged and shrunk to leave room for the time above or below it. */
@@ -924,6 +924,57 @@ const confetti = {
   },
 };
 
+// ------------------------------------------------------------------ primary
+const PRIM_DIALS = [
+  { v: 'paper', label: 'Paper', color: '#ecebe6', c2: '#ffffff', ink: '#1c1a17' },
+  { v: 'cream', label: 'Cream', color: '#efe6d2', c2: '#f7f1e3', ink: '#2d2418' },
+  { v: 'sky', label: 'Sky', color: '#c4dcf2', c2: '#deecf9', ink: '#14233a' },
+  { v: 'ink', label: 'Ink', color: '#15161a', c2: '#25272e', ink: '#f4f1ea' },
+];
+const PRIM = ['#1f5fd6', '#e0322b', '#e8a100', '#1f9d55'];
+const primary = {
+  name: 'Primary', blurb: 'Bold numbers and chunky hands in blue, red, yellow and green.', category: 'Fun',
+  options: [
+    { key: 'dial', label: 'Dial', type: 'swatch', choices: PRIM_DIALS, custom: true },
+    MARKER_OPT,
+    { key: 'numerals', label: 'Numbers', type: 'choice', choices: [{ v: 'all', label: 'All' }, { v: 'quarters', label: 'Quarters' }] },
+    { key: 'seconds', label: 'Seconds hand', type: 'bool' },
+  ],
+  defaults: { dial: 'paper', numerals: 'all', seconds: true },
+  ink: (o) => pick(PRIM_DIALS, o.dial).ink,
+  create(root, o, { w, h }) {
+    const d = pick(PRIM_DIALS, o.dial);
+    const svg = makeSvg(root, w, h);
+    dialBg(svg, w, h, d);
+    const { cx, cy, R } = dialBox(w, h, 0.46, arguments[2]);
+    // Numbers stand upright, each in the next colour; the hours without a number get a short bar.
+    for (let i = 1; i <= 12; i++) {
+      const col = markerOf(o, PRIM[i % 4]);
+      if (o.numerals === 'quarters' && i % 3) {
+        const [x1, y1] = polar(cx, cy, R * 0.8, i * 30), [x2, y2] = polar(cx, cy, R * 0.9, i * 30);
+        el('line', { x1, y1, x2, y2, stroke: col, 'stroke-width': R * 0.03, 'stroke-linecap': 'round' }, svg);
+        continue;
+      }
+      const [x, y] = polar(cx, cy, R * 0.84, i * 30);
+      el('text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': R * 0.2, 'font-family': FONT.rounded, 'font-weight': 800, fill: col }, svg, String(i));
+    }
+    // Hands: a short blue block, a long red bar, and a thin seconds hand with a yellow arrowhead.
+    const hourH = el('g', {}, svg);
+    el('rect', { x: -R * 0.055, y: -R * 0.46, width: R * 0.11, height: R * 0.54, rx: R * 0.03, fill: PRIM[0] }, hourH);
+    const minH = el('g', {}, svg);
+    el('rect', { x: -R * 0.032, y: -R * 0.68, width: R * 0.064, height: R * 0.78, rx: R * 0.02, fill: PRIM[1] }, minH);
+    let secH = null;
+    if (o.seconds) {
+      secH = el('g', {}, svg);
+      el('line', { x1: 0, y1: R * 0.14, x2: 0, y2: -R * 0.6, stroke: d.ink, 'stroke-width': R * 0.01, 'stroke-linecap': 'round' }, secH);
+      el('path', { d: `M0 ${-R * 0.7} L${R * 0.045} ${-R * 0.6} L${-R * 0.045} ${-R * 0.6} Z`, fill: PRIM[2], 'stroke-linejoin': 'round' }, secH);
+    }
+    el('circle', { cx, cy, r: R * 0.06, fill: d.ink }, svg);
+    el('circle', { cx, cy, r: R * 0.024, fill: PRIM[2] }, svg);
+    return { update(now, smooth) { const a = angles(now); rot(hourH, cx, cy, a.h); rot(minH, cx, cy, a.m); if (secH) rot(secH, cx, cy, smooth ? a.s : a.sTick); } };
+  },
+};
+
 // ------------------------------------------------------------------ exact word clock
 // "It is one twenty one in the afternoon": every word sits in the grid in reading order; the grid is
 // packed to suit the screen's shape and filled with spare letters.
@@ -1682,8 +1733,8 @@ const countdown = {
   },
 };
 
-export const FACES = { classic, numerals, digital, roman, flip, lamp, gradient, modular, wordclock, wordexact, starburst, atomic, confetti, countdown, sunclock, sky, board, lava, aquarium, family };
-export const FACE_ORDER = ['classic', 'numerals', 'gradient', 'roman', 'starburst', 'atomic', 'confetti', 'digital', 'modular', 'wordclock', 'wordexact', 'countdown', 'sunclock', 'sky', 'board', 'lava', 'aquarium', 'family', 'flip', 'lamp'];
+export const FACES = { classic, numerals, digital, roman, flip, lamp, gradient, modular, wordclock, wordexact, starburst, atomic, confetti, primary, countdown, sunclock, sky, board, lava, aquarium, family };
+export const FACE_ORDER = ['classic', 'numerals', 'gradient', 'roman', 'starburst', 'atomic', 'confetti', 'primary', 'digital', 'modular', 'wordclock', 'wordexact', 'countdown', 'sunclock', 'sky', 'board', 'lava', 'aquarium', 'family', 'flip', 'lamp'];
 
 /** What a complication shows for an entity: smarter for weather, calendars and media. */
 const WX_TEXT = { 'clear-night': 'Clear', cloudy: 'Cloudy', exceptional: 'Extreme', fog: 'Fog', hail: 'Hail', lightning: 'Storms', 'lightning-rainy': 'Storms', partlycloudy: 'Partly cloudy', pouring: 'Heavy rain', rainy: 'Rain', snowy: 'Snow', 'snowy-rainy': 'Sleet', sunny: 'Sunny', windy: 'Windy', 'windy-variant': 'Windy' };

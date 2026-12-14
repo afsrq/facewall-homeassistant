@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.69.0
+- **New clock face: Primary** (under Fun). Bold upright numbers and chunky hands in blue, red, yellow and green, with a thin seconds hand that ends in a yellow arrowhead. Choose a Paper, Cream, Sky or Ink dial (or any colour), all twelve numbers or just the quarters, one colour for the numbers, and whether to show the seconds hand.
+
 ## 1.68.1
 - **Tiles no longer get stuck on an old state** (a light that is on showing as off, so taps seemed backwards). Two causes are fixed:
   - The live link from a screen to Facewall could go quiet without any error (a tablet that slept, a Wi-Fi blip), and the screen kept showing what it last knew. Facewall now sends a beat every 15 seconds; if a screen misses them for 40 seconds, or wakes up after a pause, it reconnects and reloads every state.
